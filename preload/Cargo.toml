@@ -1,0 +1,14 @@
+[package]
+name = "sluice-preload"
+version = "0.1.0"
+edition = "2024"
+description = "LD_PRELOAD shim: page an unmodified inference process's KV cache through sluice"
+publish = false
+
+[lib]
+# Loaded with LD_PRELOAD=target/release/libsluice_preload.so
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+sluice = { path = "..", features = ["uffd"] }
+libc = "0.2"

@@ -1,121 +1,119 @@
 # sluice
 
-**Userspace `userfaultfd` & `mmap` Demand-Paged KV-Cache & Tensor Swapper in Rust**
+**A userspace demand pager for transformer KV caches: layer-ahead prefetch, attention-sink pinning, and swap-or-recompute, in Rust.**
 
-*Virtualize working memory. Prefetch layers ahead. Never OOM on long context.*
+When a long context's KV cache does not fit in RAM, the operating system's swap knows nothing about how a
+transformer reads it and stalls compute on every miss. sluice pages KV slabs between RAM and NVMe itself. It knows
+that decoding visits the layers in order, so while layer *k* computes it fetches what layers *k+1* and *k+2* will read;
+it keeps the attention-sink slabs and the current layer's window in RAM; and when the drive is the bottleneck it can
+choose to recompute a slab instead of reading it.
 
-`sluice` is a userspace virtual-memory manager and NVMe KV-cache swapper written in Rust on top of Linux `userfaultfd` and `mmap`. When long-context LLM inference or concurrent agent rollouts overflow physical RAM, default OS swap (`kswapd` / `zRAM`) thrashes blindly or triggers the OOM killer. `sluice` reserves a large virtual arena, intercepts missing-page faults in userspace, locks critical attention-sink pages in RAM, and asynchronously prefetches upcoming transformer layers off NVMe *before* compute threads touch them.
+The pager is written once against a `FaultBackend` trait and runs on two machines:
 
----
-
-## Why `sluice`?
-
-Offloading KV caches manually in model code adds intrusive tensor plumbing, while relying on generic OS swap causes severe tail-latency stalls because the kernel knows nothing about transformer execution order. `sluice` acts as a transparent, layer-aware memory gate between RAM and NVMe:
-
-1. **Userspace `userfaultfd` Page-Fault Engine (`UFFDIO_COPY` / `UFFDIO_ZEROPAGE`):**
-   Reserves a multi-gigabyte anonymous virtual address range (`MAP_NORESERVE`), registers `UFFDIO_REGISTER_MODE_MISSING`, and resolves missing KV slabs in userspace with `64 KB` super-slab coalescing.
-2. **Layer-Ahead Predictive Prefetcher:**
-   Exploits sequential transformer layer traversal ($L_0 \to L_1 \to \dots \to L_{n-1}$) to asynchronously read Layer $L_{k+2}$ KV pages from NVMe and map them via `UFFDIO_COPY` while compute is still executing Layer $L_k$—eliminating synchronous page-fault stalls.
-3. **Attention-Sink Pinning & Single-Flight Fault Barrier:**
-   Pins initial prompt sink pages $[0, S_{\text{sink}})$ and trailing local-window pages in physical RAM, while deduplicating concurrent page faults on in-flight prefetched slabs.
-4. **Thrash Circuit Breaker & Swap-vs-Recompute Arbiter:**
-   Monitors NVMe queue latency and RSS watermarks (`MADV_DONTNEED` reclamation), tripping a circuit breaker to trigger KV recomputation whenever NVMe page-in latency exceeds `tessera`'s compute cost estimate.
-5. **Portable `madvise` Simulation Backend:**
-   Includes a cross-platform `mmap` + `madvise` + latency-injector backend so deterministic concurrency tests and benchmarks run on any host without privileged `userfaultfd` sysctls.
-
----
-
-## System Pipeline
-
-```text
-  [ Compute Thread Accesses Virtual KV Page (Layer L_k) ]
-                             │
-                Page Resident in Physical RAM?
-                ┌────────────┴────────────┐
-                │ YES                     │ NO (Missing Page Fault)
-                ▼                         ▼
-     Direct Hardware MMU        Kernel Suspends Thread & Posts
-     Memory Access (0 ns)       UFFD_EVENT_PAGEFAULT to UFFD FD
-                                          │
-                                          ▼
-                               ┌─────────────────────┐
-                               │  sluice Fault Loop  │
-                               │ - Single-Flight Join│
-                               │ - NVMe Slab Read    │
-                               │ - ioctl UFFDIO_COPY │
-                               └──────────┬──────────┘
-                                          │
-                                          ▼
-                               Async Prefetch Triggered
-                               for Layer L_{k+1}, L_{k+2}
+```
+                         ┌──────────────────────────────┐
+  workload ──▶ Pager ───▶│ FaultBackend                 │
+  (layer by layer:       │  sim   any OS, deterministic: │  virtual clock, modelled NVMe queue,
+   sinks + window)       │        the tests and benches │  content fingerprints on every slab
+     │                   │  uffd  Linux, real faults:   │  mmap + userfaultfd (UFFDIO_COPY /
+     ▼                   │        --features uffd       │  ZEROPAGE), MADV_DONTNEED, backing file
+  page table · prefetch  └──────────────────────────────┘
+  · governor (cost table: costs/*.json)
 ```
 
----
+**Where it is going.** KV-cache offloading is crowded, and every system in it changes the inference engine. sluice's
+bet is transparent paging: an `LD_PRELOAD` shim (`preload/`) that backs the KV cache of an *unmodified* CPU inference
+program, such as llama.cpp, with the `userfaultfd` arena, so layer-ahead prefetch works with no changes to the model
+code. A Linux feasibility gate comes first: `cargo bench --features uffd --bench fault_cost` measures what one fault
+costs and prints GO or NO-GO.
 
-## Repository Structure
+**Status.** The geometry, workload generator, simulator, report, CLI, tests and cockpit are complete. The paging
+logic is being written by hand as a learning project: the page table, the prefetcher, the governor, the pager's
+step, the backing store and the `userfaultfd` backend. Until then `sluice` names the piece it is waiting for, and the
+cockpit shows a bundled sample.
 
-```text
-sluice/
-├── Cargo.toml                  # Linux `userfaultfd` core crate + portable simulator
-├── src/
-│   ├── lib.rs                  # Public virtual KV-arena API & telemetry structs
-│   ├── uffd_engine.rs          # `mmap` reservation, `UFFDIO_REGISTER` & `epoll` fault loop
-│   ├── page_table.rs           # KV-slab state machine, residency bitmap & sink pinning
-│   ├── nvme_store.rs           # Page-aligned NVMe backing file & `MADV_DONTNEED` sweeper
-│   ├── prefetcher.rs           # Layer-ahead stride predictor & single-flight barrier
-│   ├── governor.rs             # Thrash Circuit Breaker & swap-vs-recompute arbiter
-│   └── sim_backend.rs          # Portable `madvise` + latency-emulated test backend
-├── benches/
-│   └── pager_bench.rs          # Baseline swap vs. reactive vs. layer-ahead prefetch bench
-├── tests/
-│   ├── fault_race.rs           # Concurrent `MADV_DONTNEED` eviction vs. `UFFDIO_COPY` tests
-│   └── rss_ceiling.rs          # Verifies strict physical RSS cap under 4x oversubscription
-└── web/                        # Live Page-Residency & Fault-Latency Cockpit
-```
+| Part | State |
+|---|---|
+| Geometry, workload, simulator, report, CLI, cockpit, tests, CI | complete |
+| Page table: states, pinning, victims (`src/page_table.rs`) | in progress |
+| Layer-ahead prefetcher (`src/prefetch.rs`) | in progress |
+| Governor: thrash breaker, swap-or-recompute (`src/governor.rs`) | in progress |
+| The pager's step (`src/pager.rs`) | in progress |
+| Page-aligned backing file (`src/store.rs`) | in progress |
+| `userfaultfd` backend (`src/uffd.rs`, Linux) | in progress |
+| Fault-cost gate (`benches/fault_cost.rs`, Linux) | in progress |
+| `LD_PRELOAD` shim for unmodified inference (`preload/`, Linux) | planned |
 
----
+## The workload
 
-## Local Development Setup
+Prefill writes every prompt token's K and V, layer by layer. Each generated token then visits the layers in order; at
+each layer it reads the slabs holding the first `sink` tokens and the last `window` tokens (StreamingLLM-style
+attention) and writes its own. A slab holds `tokens-per-slab` tokens of one layer; slabs are numbered layer by layer.
 
-### Prerequisites
-* **Rust 1.78+** (via `rustup`)
-* **Linux Kernel 5.11+** (for `userfaultfd` mode; macOS/Windows/containers use `--features sim-backend`)
-* **Node.js 20+** (optional, for the `web/` Page-Residency Cockpit)
+| Rule | What it means |
+|---|---|
+| Budget | Resident slabs plus fetches in flight never exceed the RAM budget, at any instant. |
+| Pins | Sink slabs in every layer and the current layer's window are never evicted. Other layers' windows stream through RAM. |
+| Content | A slab holds exactly what was written to it, however many times it was evicted and fetched; the simulator checks it. |
+| Swap or recompute | Fetch unless `rtt + bytes / bandwidth` exceeds `kappa` times the recompute cost (`costs/default.json`). |
 
-### 1. Clone & Build
+## Quick start
+
 ```bash
-git clone [https://github.com/yunaxoxo/sluice.git](https://github.com/yunaxoxo/sluice.git)
-cd sluice
-cargo build --release
+cargo test                          # tests for unwritten pieces are ignored and name the piece
+cargo test -- --ignored             # your to-do list: these fail until the piece exists
+cargo run -- compare                # reactive vs layer-ahead on the simulator
+cargo bench --bench pager_bench     # the same at budgets of 30, 40, 60 slabs and depths 0 to 2, with wall time
+cargo run -- compare --out web/public/trace.json && (cd web && npm install && npm run dev)
 ```
 
-### 2. Run Concurrency, RSS Ceiling & Prefetch Benchmarks
+On Linux, `cargo test --features uffd` also builds the `userfaultfd` backend
+(`sudo sysctl -w vm.unprivileged_userfaultfd=1` to run it unprivileged).
+
+## Command line
+
+`sluice run` (one configuration) and `sluice compare` (reactive, then layer-ahead) write a JSON trace to standard
+output or `--out FILE`. Messages go to standard error. Exit codes: `0` success, `1` an error (including an unwritten
+piece, named), `2` usage.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--layers`, `--tokens`, `--tokens-per-slab`, `--bytes-per-token` | 8, 1024, 16, 4096 | arena geometry (64 KiB slabs) |
+| `--prompt`, `--decode` | 256, 128 | tokens prefilled, tokens generated |
+| `--sink`, `--window` | 4, 128 | attention shape |
+| `--budget-kb` | 2560 | RAM budget (40 slabs; every layer's window would need 80) |
+| `--depth` | 2 | layers to prefetch ahead |
+| `--compute-us` | 300 | compute time of one layer for one token |
+| `--recompute` | off | let the governor recompute instead of fetching |
+| `--costs` | `preload/` | the `LD_PRELOAD` shim crate (Linux); exports nothing until written |
+| `costs/default.json` | NVMe round trip and bandwidth, recompute cost, `kappa` |
+
 ```bash
-# Run single-flight fault race & RSS watermark tests
-cargo test --no-fail-fast
-
-# Benchmark baseline swap vs. reactive vs. layer-ahead prefetch (4x oversubscription)
-cargo bench --bench pager_bench
+cargo run -q -- compare | jq '.runs[] | {name, faults: .summary.faults, stall_ms: (.summary.stall_ns_total / 1e6)}'
 ```
 
-### 3. Launch Live Page-Residency Cockpit
-```bash
-cargo run --release -- serve --port 8780
-cd web && npm install && npm run dev
-```
+## Layout
 
----
+| Path | Holds |
+|---|---|
+| `src/lib.rs` | geometry and attention shape |
+| `src/backend.rs` | the `FaultBackend` trait |
+| `src/sim.rs` | the deterministic machine |
+| `src/workload.rs`, `src/report.rs` | access traces; outcomes, percentiles, the JSON trace |
+| `src/page_table.rs`, `src/prefetch.rs`, `src/governor.rs`, `src/pager.rs` | the paging logic |
+| `src/store.rs`, `src/uffd.rs` | the backing file and the Linux backend |
+| `src/main.rs` | the CLI |
+| `preload/` | the `LD_PRELOAD` shim crate (Linux); exports nothing until written |
+| `costs/default.json` | illustrative costs; measure your own drive |
+| `tests/` | one file per module; tests for unwritten pieces are `#[ignore]`d |
+| `benches/pager_bench.rs` | the budget × depth table, simulated stall and the pager's wall time |
+| `web/` | the cockpit: React and TypeScript, reading `public/trace.json` or its sample |
 
-## CI Verification Gates
+## Cockpit
 
-| Metric | Target |
-| :--- | :--- |
-| Unpredicted missing-page fault resolution (`UFFDIO_COPY`, 64 KB slab) | $< 120\,\mu\text{s}$ (NVMe) |
-| Synchronous fault stall reduction with `prefetch_depth = 2` | $\ge 75\%$ vs. reactive |
-| Attention-sink & active-window page-miss rate | `0.0%` (strictly pinned) |
-| Physical RSS adherence under 4x virtual oversubscription | $\le \text{Budget}_{\text{RAM}} + 2\%$ |
-
----
+The runs side by side (faults, joined prefetches, stall total and per-step p50 and p99, evictions, prefetches, peak RAM
+against the budget), a map of where every slab was after every step (pinned, resident, fetching, on NVMe, faulted),
+and a step-by-step reading of what each step touched, waited for and moved.
 
 ## Author & License
 

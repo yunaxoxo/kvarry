@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  # The pager and its simulator: any OS. Tests for unwritten stubs are #[ignore]d with the stub's name.
+  sim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  # The userfaultfd backend compiles only on Linux. Its tests run once the stub is written
+  # (remove their #[ignore]); unprivileged userfaultfd needs vm.unprivileged_userfaultfd=1.
+  uffd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo sysctl -w vm.unprivileged_userfaultfd=1
+      - run: cargo clippy --all-targets --features uffd -- -D warnings
+      - run: cargo test --features uffd
+      - run: cargo build --manifest-path preload/Cargo.toml
+      # Phase 0 gate: prints GO or NO-GO once uffd::fault_cost_probe exists.
+      - run: cargo bench --features uffd --bench fault_cost
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build

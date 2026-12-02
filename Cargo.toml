@@ -1,0 +1,33 @@
+[package]
+name = "sluice"
+version = "0.1.0"
+edition = "2024"
+description = "A userspace demand pager for transformer KV caches: layer-ahead prefetch, sink pinning, swap-or-recompute"
+publish = false
+
+[features]
+# The Linux userfaultfd backend. Off by default so the crate builds and tests on any OS.
+uffd = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# `cargo bench --bench pager_bench`: reactive vs layer-ahead at three budgets. No harness crate:
+# the numbers that matter are simulated stall times, which are exact, plus the pager's own wall time.
+[[bench]]
+name = "pager_bench"
+harness = false
+
+# Phase 0 gate for the transparent-paging headline: `cargo bench --features uffd --bench fault_cost` on Linux.
+[[bench]]
+name = "fault_cost"
+harness = false

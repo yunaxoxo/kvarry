@@ -1,0 +1,7 @@
+{
+  "description": "Illustrative costs for a laptop NVMe drive and a small model. Measure your own and pass --costs.",
+  "nvme_rtt_us": 80.0,
+  "nvme_gb_per_s": 3.0,
+  "recompute_us_per_token_layer": 2.5,
+  "kappa": 1.25
+}

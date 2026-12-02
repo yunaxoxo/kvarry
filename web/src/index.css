@@ -1,0 +1,79 @@
+/* sluice: a plotter's sheet. Warm off-white, graphite ink, IBM Plex. State colours are tokens the canvas
+   reads too; change them here only. Vermilion means one thing: compute stopped to wait. */
+
+:root {
+  color-scheme: light;
+  --paper: #f4f3ef;
+  --sheet: #fbfaf7;
+  --rule: #dcd9d0;
+  --ink: #1b1d22;
+  --meta: #4a4d55; /* 8:1 on paper */
+  --muted: #696c73; /* 5.1:1 on paper */
+
+  --pinned: #1f2a44; /* resident and pinned */
+  --resident: #6b7a99;
+  --fetching: #d9a441;
+  --stored: #e3e0d6;
+  --fault: #c2410c;
+
+  --sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --gutter: clamp(16px, 3vw, 40px);
+  --target: 44px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 0.9375rem/1.55 var(--sans); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.small { font-size: 0.8125rem; color: var(--muted); margin-top: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.shell { max-width: 1200px; margin: 0 auto; padding: var(--gutter); display: grid; gap: 28px; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px;
+  border-bottom: 1px solid var(--ink); padding-bottom: 10px; }
+h1 { margin: 0; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.01em; }
+h1 span { color: var(--muted); font-weight: 400; }
+h2 { margin: 0 0 12px; font-size: 1rem; font-weight: 600; }
+.source { margin: 0; color: var(--meta); font-size: 0.875rem; }
+.workload { margin: -16px 0 0; color: var(--meta); }
+
+.compare { width: 100%; border-collapse: collapse; background: var(--sheet); }
+.compare th, .compare td { padding: 8px 12px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: baseline; }
+.compare thead th { font-weight: 600; border-bottom-color: var(--ink); }
+.compare thead th:not(:first-child), .compare td { text-align: right; }
+.compare tbody th { font-weight: 400; }
+.compare .note { display: block; color: var(--muted); font-size: 0.8125rem; }
+
+.map-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; }
+.map-head h2 { margin: 0; }
+.pick { border: 0; margin: 0; padding: 0; display: flex; gap: 4px 18px; flex-wrap: wrap; }
+.pick label { display: inline-flex; align-items: center; gap: 6px; min-height: var(--target); cursor: pointer; }
+.pick input { accent-color: var(--pinned); width: 18px; height: 18px; }
+
+.map { margin: 8px 0 0; }
+.map-scroll { overflow-x: auto; background: var(--sheet); border: 1px solid var(--rule); padding: 12px; }
+.map canvas { display: block; }
+.map figcaption { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 0.8125rem; color: var(--meta); }
+.key::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+.key[data-k="pinned"]::before { background: var(--pinned); }
+.key[data-k="resident"]::before { background: var(--resident); }
+.key[data-k="fetching"]::before { background: var(--fetching); }
+.key[data-k="stored"]::before { background: var(--stored); }
+.key[data-k="fault"]::before { background: var(--fault); }
+.axis { margin-left: auto; color: var(--muted); }
+
+.scrub { display: grid; gap: 4px; margin-top: 16px; color: var(--meta); font-size: 0.875rem; }
+.scrub input { width: 100%; min-height: var(--target); accent-color: var(--pinned); }
+
+.detail { border-top: 1px solid var(--rule); padding-top: 12px; max-width: 46rem; }
+.detail p { margin: 0 0 6px; }
+.detail .lede { font-weight: 600; }
+.waits { margin: 0 0 8px; padding-left: 18px; color: var(--fault); }
+.waits li::marker { color: var(--fault); }
+.ram { height: 8px; background: var(--stored); }
+.ram span { display: block; height: 100%; background: var(--pinned); }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+code { font: 0.8125rem var(--mono); padding: 2px 4px; border: 1px solid var(--rule); border-radius: 4px; background: var(--sheet); }
+.mark { display: inline-block; width: 22px; height: 22px; margin-right: 10px; vertical-align: -4px; border-radius: 5px; }
