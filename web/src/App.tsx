@@ -37,23 +37,35 @@ export function App() {
   return (
     <main className="shell">
       <header className="top">
-        <h1><img className="mark" src="./favicon.svg" alt="" width={22} height={22} />sluice <span>KV residency</span></h1>
-        <p className="source" role="status">
-          {trace.source === "sample" ? <>Sample data · run <code>sluice compare --out web/public/trace.json</code> for yours</> : "Your trace"}
-        </p>
+        <h1><img className="mark" src="./favicon.svg" alt="" width={32} height={32} />sluice <span>KV residency</span></h1>
+        <dl className="cells">
+          <div><dt>drawing</dt><dd>reactive paging against prefetching ahead</dd></div>
+          <div><dt>scale</dt><dd>1 column = 1 step · 1 row = 1 slab</dd></div>
+          <div>
+            <dt>workload</dt>
+            <dd>{w.geometry.layers} layers · {w.prompt_tokens}-token prompt, {w.decode_tokens} generated · {w.attention.sink_tokens} sink + last {w.attention.window} tokens</dd>
+          </div>
+          <div>
+            <dt>source</dt>
+            <dd role="status">
+              {trace.source === "sample" ? <>Sample data · run <code>sluice compare --out web/public/<wbr />trace.json</code> for yours</> : "Your trace"}
+            </dd>
+          </div>
+        </dl>
       </header>
-      <p className="workload">
-        {w.geometry.layers} layers · {w.prompt_tokens}-token prompt, {w.decode_tokens} generated · attention on {w.attention.sink_tokens} sink tokens and the last {w.attention.window}
-      </p>
 
       <section aria-labelledby="cmp">
-        <h2 id="cmp">Reactive paging against prefetching ahead</h2>
+        <h2 id="cmp">The two runs, measured</h2>
         <Compare runs={trace.runs} />
       </section>
 
       <section aria-labelledby="map-h">
         <h2 id="map-h">Where every slab was, step by step</h2>
         <p className="hint-line">Both runs on one time axis. Vermilion is compute stopped to wait. Click a column, or drag the slider, to read that step.</p>
+        <label className="scrub">
+          <span>Step {at + 1} of {steps}</span>
+          <input type="range" min={0} max={steps - 1} value={at} onChange={(e) => setAt(Number(e.target.value))} />
+        </label>
         {trace.runs.map((r, i) => (
           <div className="run" key={r.name}>
             <p className="run-head">
@@ -62,21 +74,12 @@ export function App() {
                 {r.summary.faults.toLocaleString("en-US")} faults · {dur(r.summary.stall_ns_total)} stalled
               </span>
             </p>
-            <ResidencyMap trace={trace} run={r} at={at} onPick={setAt} legend={i === trace.runs.length - 1} />
-          </div>
-        ))}
-        <label className="scrub">
-          <span>Step {at + 1} of {steps}</span>
-          <input type="range" min={0} max={steps - 1} value={at} onChange={(e) => setAt(Number(e.target.value))} />
-        </label>
-        <div className="details">
-          {trace.runs.map((r) => (
-            <div key={r.name}>
-              <p className="run-name">{r.name}</p>
+            <div className="run-body">
+              <ResidencyMap trace={trace} run={r} at={at} onPick={setAt} legend={i === trace.runs.length - 1} />
               <StepDetail step={r.steps[Math.min(at, r.steps.length - 1)]!} budget={r.summary.budget_bytes} />
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </section>
     </main>
   );

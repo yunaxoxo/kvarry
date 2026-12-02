@@ -22,6 +22,7 @@ export function ResidencyMap({ trace, run, at, onPick, legend = true }: { trace:
   const box = useRef<HTMLDivElement>(null);
   // Cells widen to fill the box; below MIN_CELL_W the map scrolls sideways instead.
   const [boxWidth, setBoxWidth] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -73,15 +74,30 @@ export function ResidencyMap({ trace, run, at, onPick, legend = true }: { trace:
       ctx.fillStyle = p.fault;
       s.accesses.forEach(([slab, a]) => kind(a) === "fault" && ctx.fillRect(x, y(slab), w, CELL_H - 1));
     });
+    if (hover !== null && hover !== at) {
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = p.cursor;
+      ctx.fillRect(Math.round(hover * CELL_W + CELL_W / 2) - 1, 0, 2, height);
+      ctx.globalAlpha = 1;
+    }
     ctx.fillStyle = p.cursor;
     ctx.fillRect(Math.round(at * CELL_W + CELL_W / 2) - 1, 0, 2, height);
-  }, [run, stored, at, width, height, CELL_W]);
+  }, [run, stored, at, hover, width, height, CELL_W]);
 
   const s = run.summary;
   return (
     <figure className="map">
+      <div className="map-row">
+      <div className="layer-labels" aria-hidden="true" style={{ height }}>
+        {Array.from({ length: g.layers }, (_, l) => (
+          <span key={l} style={{ top: l * (used * CELL_H + LAYER_GAP) }}>L{l}</span>
+        ))}
+      </div>
       <div className="map-scroll" ref={box} tabIndex={0} aria-label="Residency map, scrolls sideways">
         <canvas
+          title={hover === null ? undefined : `Step ${hover + 1}: click to read it`}
+          onMouseMove={(e) => setHover(Math.floor(e.nativeEvent.offsetX / CELL_W))}
+          onMouseLeave={() => setHover(null)}
           onClick={(e) => {
             const step = Math.floor(e.nativeEvent.offsetX / CELL_W);
             if (step >= 0 && step < run.steps.length) onPick(step);
@@ -92,6 +108,7 @@ export function ResidencyMap({ trace, run, at, onPick, legend = true }: { trace:
           aria-label={`${g.layers} layers of ${used} slabs over ${run.steps.length} steps: ${s.faults} faults, ${s.prefetch_joins} joined prefetches, ${s.evictions} evictions.`}
         />
       </div>
+      </div>
       {legend && (
       <figcaption>
         <span className="key" data-k="pinned">pinned</span>
@@ -99,7 +116,7 @@ export function ResidencyMap({ trace, run, at, onPick, legend = true }: { trace:
         <span className="key" data-k="fetching">fetching</span>
         <span className="key" data-k="stored">on NVMe</span>
         <span className="key" data-k="fault">fault</span>
-        <span className="axis">layers top to bottom · steps left to right</span>
+        <span className="axis">layers L0 to L{g.layers - 1} top to bottom · steps left to right</span>
       </figcaption>
       )}
     </figure>
