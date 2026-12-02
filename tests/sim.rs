@@ -1,8 +1,8 @@
 //! The simulator (finished code): these run from day one.
 
-use sluice::Geometry;
-use sluice::backend::{BackendError, FaultBackend};
-use sluice::sim::{IoModel, SimBackend};
+use kvarry::Geometry;
+use kvarry::backend::{BackendError, FaultBackend};
+use kvarry::sim::{IoModel, SimBackend};
 
 fn sim() -> SimBackend {
     let g = Geometry::new(2, 64, 16, 4096).unwrap();

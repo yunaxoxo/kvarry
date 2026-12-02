@@ -3,7 +3,7 @@
 // TODO(you): delete once the stub is implemented.
 #![allow(unused_variables, dead_code)]
 
-/// What the shim knows, from the environment (`SLUICE_KV_BYTES`, `SLUICE_KV_TOLERANCE`).
+/// What the shim knows, from the environment (`KVARRY_KV_BYTES`, `KVARRY_KV_TOLERANCE`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Expect {
     /// The KV cache's size for this model and context length, computed by the user's

@@ -1,5 +1,5 @@
 [package]
-name = "sluice"
+name = "kvarry"
 version = "0.1.0"
 edition = "2024"
 description = "A userspace demand pager for transformer KV caches: layer-ahead prefetch, sink pinning, swap-or-recompute"

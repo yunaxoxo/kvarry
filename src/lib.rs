@@ -1,4 +1,4 @@
-//! # sluice: a userspace demand pager for transformer KV caches
+//! # kvarry: a userspace demand pager for transformer KV caches
 //!
 //! | File            | Status                                                          |
 //! |-----------------|-----------------------------------------------------------------|

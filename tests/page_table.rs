@@ -1,7 +1,7 @@
 //! Page table (src/page_table.rs). Remove each `#[ignore]` when you start the step.
 
-use sluice::page_table::{PageTable, SlabState};
-use sluice::{AttentionShape, Geometry};
+use kvarry::page_table::{PageTable, SlabState};
+use kvarry::{AttentionShape, Geometry};
 
 fn table(budget_slabs: usize) -> (Geometry, PageTable) {
     let g = Geometry::new(2, 256, 16, 4096).unwrap();

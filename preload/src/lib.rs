@@ -1,11 +1,11 @@
-//! # sluice-preload: transparent KV paging for unmodified inference. **Yours to implement** (capstone E.4).
+//! # kvarry-preload: transparent KV paging for unmodified inference. **Yours to implement** (capstone E.4).
 //!
 //! Loaded with `LD_PRELOAD`, this library sits in front of the process's
 //! `mmap` (and `malloc`/`posix_memalign` for large blocks), recognises the
 //! allocation that holds the KV cache of an unmodified CPU inference program
-//! (llama.cpp is the target), and returns an address inside a sluice
+//! (llama.cpp is the target), and returns an address inside a kvarry
 //! `userfaultfd` arena instead. From then on the program's own reads and
-//! writes fault into sluice, which pages and prefetches layer by layer.
+//! writes fault into kvarry, which pages and prefetches layer by layer.
 //!
 //! Deliberately, nothing is exported yet. An `mmap` interposer that panics,
 //! allocates, or recurses breaks every process it is loaded into, so the

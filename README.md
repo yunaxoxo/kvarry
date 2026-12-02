@@ -1,9 +1,9 @@
-# sluice
+# kvarry
 
 **A userspace demand pager for transformer KV caches: layer-ahead prefetch, attention-sink pinning, and swap-or-recompute, in Rust.**
 
 When a long context's KV cache does not fit in RAM, the operating system's swap knows nothing about how a
-transformer reads it and stalls compute on every miss. sluice pages KV slabs between RAM and NVMe itself. It knows
+transformer reads it and stalls compute on every miss. kvarry pages KV slabs between RAM and NVMe itself. It knows
 that decoding visits the layers in order, so while layer *k* computes it fetches what layers *k+1* and *k+2* will read;
 it keeps the attention-sink slabs and the current layer's window in RAM; and when the drive is the bottleneck it can
 choose to recompute a slab instead of reading it.
@@ -21,7 +21,7 @@ The pager is written once against a `FaultBackend` trait and runs on two machine
   · governor (cost table: costs/*.json)
 ```
 
-**Where it is going.** KV-cache offloading is crowded, and every system in it changes the inference engine. sluice's
+**Where it is going.** KV-cache offloading is crowded, and every system in it changes the inference engine. kvarry's
 bet is transparent paging: an `LD_PRELOAD` shim (`preload/`) that backs the KV cache of an *unmodified* CPU inference
 program, such as llama.cpp, with the `userfaultfd` arena, so layer-ahead prefetch works with no changes to the model
 code. A Linux feasibility gate comes first: `cargo bench --features uffd --bench fault_cost` measures what one fault
@@ -29,7 +29,7 @@ costs and prints GO or NO-GO.
 
 **Status.** The geometry, workload generator, simulator, report, CLI, tests and cockpit are complete. The paging
 logic is being written by hand as a learning project: the page table, the prefetcher, the governor, the pager's
-step, the backing store and the `userfaultfd` backend. Until then `sluice` names the piece it is waiting for, and the
+step, the backing store and the `userfaultfd` backend. Until then `kvarry` names the piece it is waiting for, and the
 cockpit shows a bundled sample.
 
 | Part | State |
@@ -72,7 +72,7 @@ On Linux, `cargo test --features uffd` also builds the `userfaultfd` backend
 
 ## Command line
 
-`sluice run` (one configuration) and `sluice compare` (reactive, then layer-ahead) write a JSON trace to standard
+`kvarry run` (one configuration) and `kvarry compare` (reactive, then layer-ahead) write a JSON trace to standard
 output or `--out FILE`. Messages go to standard error. Exit codes: `0` success, `1` an error (including an unwritten
 piece, named), `2` usage.
 

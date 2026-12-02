@@ -1,6 +1,6 @@
 //! Governor (src/governor.rs).
 
-use sluice::governor::{CostTable, Decision, Governor};
+use kvarry::governor::{CostTable, Decision, Governor};
 
 const COSTS: CostTable = CostTable {
     nvme_rtt_us: 80.0,

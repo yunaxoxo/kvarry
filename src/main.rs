@@ -1,22 +1,22 @@
-//! `sluice run` and `sluice compare`: drive the pager over a workload on the simulator
+//! `kvarry run` and `kvarry compare`: drive the pager over a workload on the simulator
 //! and write the JSON trace the cockpit reads. Finished.
 //!
 //! Standard output: the trace (unless `--out`). Standard error: messages.
-//! Exit codes: 0 success, 1 a sluice error (including an unbuilt stub), 2 usage.
+//! Exit codes: 0 success, 1 a kvarry error (including an unbuilt stub), 2 usage.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use sluice::governor::CostTable;
-use sluice::pager::{Config, Pager};
-use sluice::report::{Run, Trace};
-use sluice::sim::{IoModel, SimBackend};
-use sluice::workload::Workload;
-use sluice::{AttentionShape, Geometry};
+use kvarry::governor::CostTable;
+use kvarry::pager::{Config, Pager};
+use kvarry::report::{Run, Trace};
+use kvarry::sim::{IoModel, SimBackend};
+use kvarry::workload::Workload;
+use kvarry::{AttentionShape, Geometry};
 
 const USAGE: &str =
-    "usage: sluice (run | compare) [--layers 8] [--tokens 1024] [--tokens-per-slab 16]
+    "usage: kvarry (run | compare) [--layers 8] [--tokens 1024] [--tokens-per-slab 16]
        [--bytes-per-token 4096] [--prompt 256] [--decode 128] [--sink 4] [--window 128]
        [--budget-kb 2560] [--depth 2] [--compute-us 300] [--recompute]
        [--costs costs/default.json] [--out FILE]
@@ -137,7 +137,7 @@ fn main() -> ExitCode {
     let args = match parse() {
         Ok(a) => a,
         Err(e) => {
-            eprintln!("sluice: {e}\n{USAGE}");
+            eprintln!("kvarry: {e}\n{USAGE}");
             return ExitCode::from(2);
         }
     };
@@ -147,7 +147,7 @@ fn main() -> ExitCode {
     let json = match outcome {
         Ok(Ok(json)) => json,
         Ok(Err(e)) => {
-            eprintln!("sluice: {e}");
+            eprintln!("kvarry: {e}");
             return ExitCode::from(1);
         }
         Err(panic) => {
@@ -157,8 +157,8 @@ fn main() -> ExitCode {
                 .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
                 .unwrap_or_else(|| "a panic".into());
             match msg.strip_prefix("not yet implemented: ") {
-                Some(stub) => eprintln!("sluice: not built yet: {stub}"),
-                None => eprintln!("sluice: panic: {msg}"),
+                Some(stub) => eprintln!("kvarry: not built yet: {stub}"),
+                None => eprintln!("kvarry: panic: {msg}"),
             }
             return ExitCode::from(1);
         }
@@ -166,11 +166,11 @@ fn main() -> ExitCode {
     match args.values.get("out") {
         Some(path) => match std::fs::write(path, json) {
             Ok(()) => {
-                eprintln!("sluice: trace written to {path}");
+                eprintln!("kvarry: trace written to {path}");
                 ExitCode::SUCCESS
             }
             Err(e) => {
-                eprintln!("sluice: {path}: {e}");
+                eprintln!("kvarry: {path}: {e}");
                 ExitCode::from(1)
             }
         },

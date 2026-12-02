@@ -1,11 +1,11 @@
 //! Backing store (src/store.rs).
 
-use sluice::store::{ALIGN, BackingStore};
+use kvarry::store::{ALIGN, BackingStore};
 
 #[test]
 #[ignore = "stub: store::BackingStore"]
 fn slots_round_trip_and_do_not_overlap() {
-    let dir = std::env::temp_dir().join(format!("sluice-store-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kvarry-store-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("kv.slab");
     let store = BackingStore::create(&path, 4, 2 * ALIGN).unwrap();
@@ -26,6 +26,6 @@ fn slots_round_trip_and_do_not_overlap() {
 #[test]
 #[ignore = "stub: store::BackingStore"]
 fn unaligned_slots_are_refused() {
-    let path = std::env::temp_dir().join(format!("sluice-bad-{}.slab", std::process::id()));
+    let path = std::env::temp_dir().join(format!("kvarry-bad-{}.slab", std::process::id()));
     assert!(BackingStore::create(&path, 4, ALIGN + 1).is_err());
 }

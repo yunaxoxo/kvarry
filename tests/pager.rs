@@ -1,12 +1,12 @@
 //! The pager end to end on the simulator (src/pager.rs and everything it uses).
 
-use sluice::backend::FaultBackend;
-use sluice::governor::CostTable;
-use sluice::pager::{Config, Pager};
-use sluice::report::Access;
-use sluice::sim::{IoModel, SimBackend};
-use sluice::workload::Workload;
-use sluice::{AttentionShape, Geometry};
+use kvarry::backend::FaultBackend;
+use kvarry::governor::CostTable;
+use kvarry::pager::{Config, Pager};
+use kvarry::report::Access;
+use kvarry::sim::{IoModel, SimBackend};
+use kvarry::workload::Workload;
+use kvarry::{AttentionShape, Geometry};
 
 const COSTS: CostTable = CostTable {
     nvme_rtt_us: 80.0,
@@ -35,8 +35,8 @@ fn run(
     depth: usize,
     budget_slabs: usize,
 ) -> (
-    sluice::report::Summary,
-    Vec<sluice::report::StepRecord>,
+    kvarry::report::Summary,
+    Vec<kvarry::report::StepRecord>,
     SimBackend,
 ) {
     let w = workload();

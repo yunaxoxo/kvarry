@@ -5,11 +5,11 @@
 
 use std::time::Instant;
 
-use sluice::governor::CostTable;
-use sluice::pager::{Config, Pager};
-use sluice::sim::{IoModel, SimBackend};
-use sluice::workload::Workload;
-use sluice::{AttentionShape, Geometry};
+use kvarry::governor::CostTable;
+use kvarry::pager::{Config, Pager};
+use kvarry::sim::{IoModel, SimBackend};
+use kvarry::workload::Workload;
+use kvarry::{AttentionShape, Geometry};
 
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));

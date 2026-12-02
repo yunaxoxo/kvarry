@@ -118,7 +118,7 @@ pub struct Run {
     pub steps: Vec<StepRecord>,
 }
 
-/// The file `sluice run --out` and `sluice compare --out` write.
+/// The file `kvarry run --out` and `kvarry compare --out` write.
 #[derive(Debug, Clone, Serialize)]
 pub struct Trace {
     pub source: &'static str,

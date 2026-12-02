@@ -7,12 +7,12 @@
 #[cfg(all(target_os = "linux", feature = "uffd"))]
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
-    let compute_ns: u64 = std::env::var("SLUICE_COMPUTE_US")
+    let compute_ns: u64 = std::env::var("KVARRY_COMPUTE_US")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(300)
         * 1_000;
-    match std::panic::catch_unwind(|| sluice::uffd::fault_cost_probe(64 * 1024, 2_000)) {
+    match std::panic::catch_unwind(|| kvarry::uffd::fault_cost_probe(64 * 1024, 2_000)) {
         Ok(Ok(c)) => {
             let per_step = 9 * c.median_ns; // about nine window slabs per layer step
             println!(

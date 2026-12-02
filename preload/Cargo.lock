@@ -82,7 +82,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "sluice"
+name = "kvarry"
 version = "0.1.0"
 dependencies = [
  "libc",
@@ -91,11 +91,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "sluice-preload"
+name = "kvarry-preload"
 version = "0.1.0"
 dependencies = [
  "libc",
- "sluice",
+ "kvarry",
 ]
 
 [[package]]

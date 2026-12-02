@@ -1,8 +1,8 @@
 //! Layer-ahead prefetcher (src/prefetch.rs).
 
-use sluice::prefetch::LayerAhead;
-use sluice::workload::Workload;
-use sluice::{AttentionShape, Geometry};
+use kvarry::prefetch::LayerAhead;
+use kvarry::workload::Workload;
+use kvarry::{AttentionShape, Geometry};
 
 fn workload() -> Workload {
     let g = Geometry::new(4, 256, 16, 1024).unwrap();

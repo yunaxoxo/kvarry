@@ -6,7 +6,7 @@ import { StepDetail } from "./components/StepDetail";
 import { dur } from "./format";
 import { kind, type Trace } from "./types";
 
-/** A trace written by `sluice compare --out web/public/trace.json`, else the bundled sample. */
+/** A trace written by `kvarry compare --out web/public/trace.json`, else the bundled sample. */
 async function load(): Promise<Trace> {
   try {
     const r = await fetch("trace.json", { cache: "no-store" });
@@ -37,7 +37,7 @@ export function App() {
   return (
     <main className="shell">
       <header className="top">
-        <h1><img className="mark" src="./favicon.svg" alt="" width={32} height={32} />sluice <span>KV residency</span></h1>
+        <h1><img className="mark" src="./favicon.svg" alt="" width={32} height={32} />kvarry <span>KV residency</span></h1>
         <dl className="cells">
           <div><dt>drawing</dt><dd>reactive paging against prefetching ahead</dd></div>
           <div><dt>scale</dt><dd>1 column = 1 step · 1 row = 1 slab</dd></div>
@@ -48,7 +48,7 @@ export function App() {
           <div>
             <dt>source</dt>
             <dd role="status">
-              {trace.source === "sample" ? <>Sample data · run <code>sluice compare --out web/public/<wbr />trace.json</code> for yours</> : "Your trace"}
+              {trace.source === "sample" ? <>Sample data · run <code>kvarry compare --out web/public/<wbr />trace.json</code> for yours</> : "Your trace"}
             </dd>
           </div>
         </dl>

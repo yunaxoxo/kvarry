@@ -1,7 +1,7 @@
 //! The workload generator and geometry (finished code).
 
-use sluice::workload::Workload;
-use sluice::{AttentionShape, Geometry};
+use kvarry::workload::Workload;
+use kvarry::{AttentionShape, Geometry};
 
 fn workload() -> Workload {
     let g = Geometry::new(4, 256, 16, 1024).unwrap();
