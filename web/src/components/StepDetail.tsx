@@ -28,8 +28,8 @@ export function StepDetail({ step, budget }: { step: StepRecord; budget: number 
       {waits.length > 0 && (
         <ul className="waits">
           {waits.map(([slab, a]) => (
-            <li key={slab}>
-              slab <span className="num">{slab}</span> {WORDS[kind(a)]}, waited <span className="num">{dur(waited(a))}</span>
+            <li key={slab} data-k={kind(a)}>
+              slab <span className="num">{slab}</span> {WORDS[kind(a)]}, waited {dur(waited(a))}
             </li>
           ))}
         </ul>

@@ -112,8 +112,9 @@ cargo run -q -- compare | jq '.runs[] | {name, faults: .summary.faults, stall_ms
 ## Cockpit
 
 The runs side by side (faults, joined prefetches, stall total and per-step p50 and p99, evictions, prefetches, peak RAM
-against the budget, with the better run marked where lower is better), a map of where every slab was after every step (pinned, resident, fetching, on NVMe, faulted),
-and a step-by-step reading of what each step touched, waited for and moved.
+against the budget, with the better run marked where lower is better), both runs' maps of where every slab was after every step (pinned, resident, fetching, on NVMe, faulted), stacked on
+one time axis so the stalls line up, and a step-by-step reading of what each run touched, waited for and moved at the
+step you click or scrub to; it opens on the first step that stalled.
 
 ## Author & License
 

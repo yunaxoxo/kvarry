@@ -15,6 +15,8 @@
   --fetching: #d9a441;
   --stored: #e3e0d6;
   --fault: #c2410c;
+  --band-meta: #b9c1d3; /* 7.9:1 on --pinned */
+  --band-rule: rgba(244, 243, 239, 0.3);
 
   --sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -68,8 +70,10 @@ h2 { margin: 0 0 12px; font-size: 1rem; font-weight: 600; }
 .detail { border-top: 1px solid var(--rule); padding-top: 12px; max-width: 46rem; }
 .detail p { margin: 0 0 6px; }
 .detail .lede { font-weight: 600; }
-.waits { margin: 0 0 8px; padding-left: 18px; color: var(--fault); }
-.waits li::marker { color: var(--fault); }
+.waits { margin: 0 0 8px; padding-left: 18px; }
+.waits li[data-k="fault"] { color: var(--fault); } /* only a fault stopped compute for a full read */
+.waits li::marker { color: var(--fetching); }
+.waits li[data-k="fault"]::marker { color: var(--fault); }
 .ram { height: 8px; background: var(--stored); }
 .ram span { display: block; height: 100%; background: var(--pinned); }
 
@@ -81,5 +85,23 @@ code { font: 0.8125rem var(--mono); padding: 2px 4px; border: 1px solid var(--ru
 /* Grid children may shrink below their content: the map scrolls inside its box, never the page */
 .shell > * { min-width: 0; }
 code { overflow-wrap: anywhere; }
-.compare { max-width: 880px; }
+.compare { max-width: 760px; }
 .compare td[data-best] { font-weight: 600; color: var(--pinned); }
+
+/* Twin maps on one axis: the comparison is the product */
+.hint-line { margin: 0 0 12px; color: var(--meta); font-size: 0.875rem; }
+.run { margin-bottom: 16px; }
+.run-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0 0 4px; }
+.run-name { font-weight: 600; margin: 0; }
+.run-stats { color: var(--meta); font-size: 0.875rem; }
+.map canvas { cursor: crosshair; }
+.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 12px; }
+.details .detail { border-top: 0; padding-top: 4px; }
+
+/* The machine-room band: sluice's header is set in the pinned ink, edge to edge, without widening the page */
+.top { background: var(--pinned); color: var(--paper); border-bottom: 0; padding: 18px 0;
+  box-shadow: 0 0 0 100vmax var(--pinned); clip-path: inset(0 -100vmax); margin-bottom: 8px; }
+.top h1 span, .top .source { color: var(--band-meta); }
+.shell { padding-top: 0; }
+.top code { color: var(--fetching); background: transparent; border-color: var(--band-rule); }
+.top .mark { box-shadow: 0 0 0 1px var(--band-rule); }
