@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Run, Trace } from "../types";
 import { kind } from "../types";
 
-const CELL_W = 5;
+const MIN_CELL_W = 3;
 const CELL_H = 9;
 const LAYER_GAP = 14;
 
@@ -19,6 +19,17 @@ function palette(el: Element) {
  */
 export function ResidencyMap({ trace, run, at }: { trace: Trace; run: Run; at: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // Cells widen to fill the box; below MIN_CELL_W the map scrolls sideways instead.
+  const [boxWidth, setBoxWidth] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setBoxWidth(entry!.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const CELL_W = Math.max(MIN_CELL_W, Math.floor(boxWidth / run.steps.length) || MIN_CELL_W);
   const g = trace.workload.geometry;
   const perLayer = Math.ceil(g.tokens / g.tokens_per_slab);
   // Draw only the slabs the workload ever uses; the rest of the arena stays empty.
@@ -62,12 +73,12 @@ export function ResidencyMap({ trace, run, at }: { trace: Trace; run: Run; at: n
     });
     ctx.fillStyle = p.cursor;
     ctx.fillRect(at * CELL_W + CELL_W / 2 - 0.5, 0, 1, height);
-  }, [run, stored, at, width, height]);
+  }, [run, stored, at, width, height, CELL_W]);
 
   const s = run.summary;
   return (
     <figure className="map">
-      <div className="map-scroll" tabIndex={0} aria-label="Residency map, scrolls sideways">
+      <div className="map-scroll" ref={box} tabIndex={0} aria-label="Residency map, scrolls sideways">
         <canvas
           ref={canvas}
           style={{ width, height }}
