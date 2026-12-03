@@ -99,7 +99,6 @@ export function ResidencyMap({ trace, run, at, onPick, legend = true }: { trace:
       </div>
       <div className="map-scroll" ref={box} tabIndex={0} aria-label="Residency map, scrolls sideways">
         <canvas
-          title={hover === null ? undefined : `Step ${hover + 1}: click to read it`}
           onMouseMove={(e) => setHover(Math.floor(e.nativeEvent.offsetX / CELL_W))}
           onMouseLeave={() => setHover(null)}
           onClick={(e) => {
@@ -111,6 +110,11 @@ export function ResidencyMap({ trace, run, at, onPick, legend = true }: { trace:
           role="img"
           aria-label={`${g.layers} layers of ${used} slabs over ${run.steps.length} steps: ${s.faults} faults, ${s.prefetch_joins} joined prefetches, ${s.evictions} evictions.`}
         />
+        {hover !== null && hover !== at && hover < run.steps.length && (
+          <span className="step-tag" aria-hidden="true" style={{ left: `calc(var(--space-4) + ${hover * CELL_W + CELL_W / 2}px)` }}>
+            step {hover + 1}
+          </span>
+        )}
       </div>
       </div>
       {legend && (
