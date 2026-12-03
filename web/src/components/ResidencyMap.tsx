@@ -10,7 +10,7 @@ const LAYER_GAP = 14;
 function palette(el: Element) {
   const css = getComputedStyle(el);
   const v = (name: string) => css.getPropertyValue(name).trim();
-  return { pinned: v("--pinned"), resident: v("--resident"), fetching: v("--fetching"), stored: v("--stored"), fault: v("--fault"), cursor: v("--ink") };
+  return { pinned: v("--pinned"), resident: v("--resident"), fetching: v("--fetching"), stored: v("--stored"), fault: v("--fault"), cursor: v("--text"), accent: v("--accent"), edge: v("--accent-edge") };
 }
 
 /**
@@ -80,8 +80,12 @@ export function ResidencyMap({ trace, run, at, onPick, legend = true }: { trace:
       ctx.fillRect(Math.round(hover * CELL_W + CELL_W / 2) - 1, 0, 2, height);
       ctx.globalAlpha = 1;
     }
-    ctx.fillStyle = p.cursor;
-    ctx.fillRect(Math.round(at * CELL_W + CELL_W / 2) - 1, 0, 2, height);
+    // The selected step is the accent: a lime rule with a dark edge, so it reads on pale and dark cells alike.
+    const cx = Math.round(at * CELL_W + CELL_W / 2);
+    ctx.fillStyle = p.edge;
+    ctx.fillRect(cx - 2, 0, 5, height);
+    ctx.fillStyle = p.accent;
+    ctx.fillRect(cx - 1, 0, 3, height);
   }, [run, stored, at, hover, width, height, CELL_W]);
 
   const s = run.summary;

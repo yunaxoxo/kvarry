@@ -37,7 +37,7 @@ export function App() {
   return (
     <main className="shell">
       <header className="top">
-        <h1><img className="mark" src="./favicon.svg" alt="" width={32} height={32} />kvarry <span>KV residency</span></h1>
+        <h1><img className="mark" src="./mark.svg" alt="" width={32} height={32} />kvarry <span>KV residency</span></h1>
         <dl className="cells">
           <div><dt>drawing</dt><dd>reactive paging against prefetching ahead</dd></div>
           <div><dt>scale</dt><dd>1 column = 1 step · 1 row = 1 slab</dd></div>
